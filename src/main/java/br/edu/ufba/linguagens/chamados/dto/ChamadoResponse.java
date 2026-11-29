@@ -11,7 +11,7 @@ public record ChamadoResponse(
         Chamado.Status status) {
 
     public static ChamadoResponse from(Chamado chamado) {
-        return new ChamadoResponse(chamado.id(), chamado.titulo(), chamado.solicitante(),
-                chamado.setor(), chamado.prioridade(), chamado.status());
+        return new ChamadoResponse(chamado.getId(), chamado.getTitulo(), chamado.getSolicitante(),
+                chamado.getSetor(), chamado.getPrioridade(), chamado.getStatus());
     }
 }

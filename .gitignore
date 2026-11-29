@@ -31,3 +31,10 @@ build/
 
 ### VS Code ###
 .vscode/
+
+.DS_Store
+
+# Configuração local com credenciais
+.env
+.env.*
+!.env.example
