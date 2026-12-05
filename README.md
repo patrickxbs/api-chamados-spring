@@ -1,15 +1,17 @@
-# API de chamados — Trabalho 02 em desenvolvimento
+# API de chamados — Trabalho 02
 
 Evolução do Trabalho 01 da disciplina Linguagens para Aplicação Comercial, professor Joselito Júnior.
 
-A primeira etapa substitui o ArrayList por PostgreSQL e Spring Data JPA, preservando os oito endpoints e os JSONs do Trabalho 01. Atualização e exclusão também estão disponíveis, completando as operações CRUD.
+Esta versão substitui o ArrayList por PostgreSQL e Spring Data JPA, preservando os oito endpoints e os JSONs do Trabalho 01. Atualização e exclusão também estão disponíveis, completando as operações CRUD.
 
 ## Versões
 
-- `trabalho-01`: tag que identifica a entrega com dados em memória.
-- `feat/trabalho-02`: branch de desenvolvimento da persistência.
-- A tag `trabalho-02` será criada quando a atividade estiver concluída.
+- [`trabalho-01`](https://github.com/patrickxbs/api-chamados-spring/tree/trabalho-01): tag da entrega com dados em memória.
+- [`trabalho-02`](https://github.com/patrickxbs/api-chamados-spring/tree/trabalho-02): tag publicada da entrega com PostgreSQL, Spring Data JPA, CRUD e DTOs.
+- [`feat/trabalho-02`](https://github.com/patrickxbs/api-chamados-spring/tree/feat/trabalho-02): branch de evolução do Trabalho 02.
 - [Documentação e evidências históricas do Trabalho 01](docs/trabalho-01.md).
+
+Para a entrega pelo Google Forms, informe os nomes completos e as matrículas dos integrantes e o [link direto da versão Trabalho 02](https://github.com/patrickxbs/api-chamados-spring/tree/trabalho-02). A branch padrão do repositório ainda corresponde ao Trabalho 01. As alterações entre as entregas podem ser consultadas na [comparação entre as tags](https://github.com/patrickxbs/api-chamados-spring/compare/trabalho-01...trabalho-02).
 
 ## Executar
 

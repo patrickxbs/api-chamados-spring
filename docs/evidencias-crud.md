@@ -51,6 +51,8 @@ Resposta: **HTTP 200**.
 []
 ```
 
+Explicação: A listagem retorna uma lista vazia porque o banco acabou de ser criado e ainda não recebeu cadastros.
+
 ## 2. Cadastro inicial: Computador não liga
 
 Data: `2026-12-05T11:17:24.219998-03:00`.
@@ -81,6 +83,8 @@ Resposta: **HTTP 201**.
   "status": "ABERTO"
 }
 ```
+
+Explicação: O chamado foi cadastrado no PostgreSQL e recebeu o ID 1 gerado pelo banco. O HTTP 201 confirma a criação.
 
 Após esse cadastro, foram feitas **mais nove requisições POST** para popular o banco com chamados de diferentes setores, prioridades e status. Todas retornaram **HTTP 201**, completando dez chamados. As requisições seguem o mesmo formato do exemplo acima.
 
@@ -177,6 +181,8 @@ Resposta: **HTTP 200**.
 ]
 ```
 
+Explicação: A resposta contém os dez chamados cadastrados para a demonstração, ordenados pelo ID.
+
 ## 4. Consultar chamado existente
 
 Data: `2026-12-05T11:17:24.287106-03:00`.
@@ -196,6 +202,8 @@ Resposta: **HTTP 200**.
 }
 ```
 
+Explicação: O ID 1 existe e a consulta retorna seus seis campos em um objeto JSON.
+
 ## 5. Consultar ID inexistente
 
 Data: `2026-12-05T11:17:24.296546-03:00`.
@@ -209,6 +217,8 @@ Resposta: **HTTP 404**.
   "erro": "Chamado não encontrado"
 }
 ```
+
+Explicação: Como o ID informado não existe, a API retorna HTTP 404 com a mensagem de chamado não encontrado.
 
 ## 6. Setor sem distinção de caixa
 
@@ -247,6 +257,8 @@ Resposta: **HTTP 200**.
 ]
 ```
 
+Explicação: O filtro retorna os três chamados do Financeiro mesmo com letras maiúsculas e minúsculas misturadas no parâmetro.
+
 ## 7. Setor por trecho
 
 Data: `2026-12-05T11:17:24.339357-03:00`.
@@ -283,6 +295,8 @@ Resposta: **HTTP 200**.
   }
 ]
 ```
+
+Explicação: O trecho "fin" também encontra os três chamados do Financeiro, confirmando a busca parcial pelo setor.
 
 ## 8. Prioridade alta
 
@@ -329,6 +343,8 @@ Resposta: **HTTP 200**.
 ]
 ```
 
+Explicação: São retornados os quatro chamados de prioridade ALTA. O chamado de ID 8 aparece mesmo resolvido, pois o filtro considera apenas a prioridade.
+
 ## 9. Busca no título
 
 Data: `2026-12-05T11:17:24.355023-03:00`.
@@ -350,6 +366,8 @@ Resposta: **HTTP 200**.
 ]
 ```
 
+Explicação: A busca encontra o chamado de impressora pelo trecho do título, sem diferenciar maiúsculas e minúsculas.
+
 ## 10. Busca sem resultado
 
 Data: `2026-12-05T11:17:24.360645-03:00`.
@@ -361,6 +379,8 @@ Resposta: **HTTP 200**.
 ```json
 []
 ```
+
+Explicação: A consulta foi válida, mas nenhum título contém o termo informado; por isso retorna HTTP 200 com uma lista vazia.
 
 ## 11. Chamados críticos
 
@@ -399,6 +419,8 @@ Resposta: **HTTP 200**.
 ]
 ```
 
+Explicação: A lista contém os três chamados de prioridade ALTA ainda não resolvidos. O ID 8 fica fora porque seu status é RESOLVIDO.
+
 ## 12. Resumo dos dez chamados
 
 Data: `2026-12-05T11:17:24.385209-03:00`.
@@ -415,6 +437,8 @@ Resposta: **HTTP 200**.
   "total": 10
 }
 ```
+
+Explicação: O resumo contabiliza quatro chamados abertos, três em andamento e três resolvidos, totalizando dez registros.
 
 ## 13. Cadastro temporário para o CRUD
 
@@ -447,6 +471,8 @@ Resposta: **HTTP 201**.
 }
 ```
 
+Explicação: Foi criado o chamado temporário de ID 11 para testar atualização e exclusão sem modificar os dez registros da demonstração.
+
 ## 14. Atualizar todos os campos
 
 Data: `2026-12-05T11:17:24.399395-03:00`.
@@ -478,6 +504,8 @@ Resposta: **HTTP 200**.
 }
 ```
 
+Explicação: Os cinco campos do chamado foram atualizados e o ID 11 foi mantido. A operação retorna HTTP 200 com os novos dados.
+
 ## 15. Consultar dados atualizados
 
 Data: `2026-12-05T11:17:24.403254-03:00`.
@@ -497,6 +525,8 @@ Resposta: **HTTP 200**.
 }
 ```
 
+Explicação: A consulta após o PUT retorna os dados atualizados do ID 11, confirmando que as alterações foram gravadas.
+
 ## 16. PUT preserva a quantidade de registros
 
 Data: `2026-12-05T11:17:24.408560-03:00`.
@@ -513,6 +543,8 @@ Resposta: **HTTP 200**.
   "total": 11
 }
 ```
+
+Explicação: O total continua em 11 após o PUT, igual à quantidade após o cadastro temporário. A atualização não criou outro registro.
 
 ## 17. Atualizar ID inexistente
 
@@ -540,6 +572,8 @@ Resposta: **HTTP 404**.
 }
 ```
 
+Explicação: O PUT com dados válidos retorna HTTP 404 porque o ID não existe, sem cadastrar um novo chamado.
+
 ## 18. Excluir chamado temporário
 
 Data: `2026-12-05T11:17:24.419790-03:00`.
@@ -549,6 +583,8 @@ Requisição: `DELETE http://localhost:8080/chamados/11`.
 Resposta: **HTTP 204**.
 
 Sem corpo.
+
+Explicação: O chamado temporário foi removido do banco. O HTTP 204 confirma a exclusão e não possui corpo de resposta.
 
 ## 19. Consultar chamado excluído
 
@@ -564,6 +600,8 @@ Resposta: **HTTP 404**.
 }
 ```
 
+Explicação: A consulta ao ID 11 retorna HTTP 404 após o DELETE, confirmando que o chamado foi excluído.
+
 ## 20. Repetir exclusão
 
 Data: `2026-12-05T11:17:24.428727-03:00`.
@@ -578,6 +616,8 @@ Resposta: **HTTP 404**.
 }
 ```
 
+Explicação: Uma segunda tentativa de excluir o mesmo ID retorna HTTP 404, pois o registro já foi removido.
+
 ## 21. Filtro de prioridade inválido
 
 Data: `2026-12-05T11:17:24.431259-03:00`.
@@ -591,6 +631,8 @@ Resposta: **HTTP 400**.
   "erro": "Prioridade deve ser BAIXA, MEDIA ou ALTA"
 }
 ```
+
+Explicação: O valor "urgente" não pertence às prioridades permitidas. A API retorna HTTP 400 e informa os valores aceitos.
 
 ## 22. Parâmetro obrigatório ausente
 
@@ -609,6 +651,8 @@ Resposta: **HTTP 400**.
 }
 ```
 
+Explicação: A consulta exige o parâmetro "nome". Sua ausência faz o Spring rejeitar a requisição com HTTP 400.
+
 ## 23. ID não numérico
 
 Data: `2026-12-05T11:17:24.456624-03:00`.
@@ -625,6 +669,8 @@ Resposta: **HTTP 400**.
   "path": "/chamados/abc"
 }
 ```
+
+Explicação: O identificador precisa ser numérico. O Spring não consegue converter "abc" em um ID e retorna HTTP 400.
 
 ## 24. Listagem final: dez registros preservados
 
@@ -719,6 +765,8 @@ Resposta: **HTTP 200**.
 ]
 ```
 
+Explicação: Após excluir o registro temporário, os dez chamados originais permanecem com os mesmos IDs e dados.
+
 ## 25. Persistência: mesma listagem após encerrar e reiniciar a API
 
 Data: `2026-12-05T11:18:02.664141-03:00`.
@@ -812,6 +860,8 @@ Resposta: **HTTP 200**.
 ]
 ```
 
+Explicação: A API foi encerrada e iniciada novamente, mantendo o PostgreSQL em execução. A resposta preserva os dez chamados com os mesmos IDs e dados, demonstrando a persistência.
+
 ## 26. POST com título em branco
 
 Data: `2026-12-05T11:40:11.792879-03:00`.
@@ -838,6 +888,8 @@ Resposta: **HTTP 400**.
 }
 ```
 
+Explicação: O título em branco viola a validação do DTO de entrada. A API retorna HTTP 400 com o campo inválido, sem cadastrar o chamado.
+
 ## 27. PUT com setor em branco
 
 Data: `2026-12-05T11:40:11.795803-03:00`.
@@ -863,6 +915,8 @@ Resposta: **HTTP 400**.
   "erro": "setor: não deve estar em branco"
 }
 ```
+
+Explicação: O setor em branco viola a validação do DTO de entrada. A API retorna HTTP 400 e mantém os dados do chamado existente.
 
 ## 28. Prioridade desconhecida no JSON
 
@@ -892,6 +946,8 @@ Resposta: **HTTP 400**.
   "path": "/chamados"
 }
 ```
+
+Explicação: A prioridade URGENTE não existe no enum. O Spring rejeita o JSON durante a conversão do corpo e retorna HTTP 400 antes de executar o cadastro.
 
 Título, solicitante e setor não podem ficar em branco e têm limites de 200, 120 e 100 caracteres, respectivamente. Prioridade e status são obrigatórios. As falhas de validação do DTO retornam o campo `erro`; uma prioridade desconhecida no JSON é rejeitada pelo Spring durante a conversão do corpo, antes da validação do DTO.
 
