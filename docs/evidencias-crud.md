@@ -1,4 +1,4 @@
-# Evidências de atualização e exclusão
+# Evidências do Trabalho 02
 
 Execução real em 29/11/2026 com PostgreSQL e API na porta 18080. Foi criado e excluído somente o chamado temporário do teste.
 
@@ -542,3 +542,82 @@ Resposta HTTP 200:
 ```
 
 Os registros anteriores ao teste continuam presentes e inalterados.
+
+## Consultas complementares
+
+Para repetir a demonstração, inicie a API conforme o README com um banco de teste vazio. O bloco abaixo cadastra pelo POST os primeiros dez chamados da listagem registrada acima. Execute uma vez, na raiz do repositório, antes do teste de persistência. O `jq` remove os IDs históricos para que o servidor gere os novos identificadores.
+
+```bash
+api=http://localhost:8080
+
+(
+  set -e -o pipefail
+  awk '/^Resposta HTTP 200:/{resposta=1} resposta && /^```json$/{json=1; next} json && /^```$/{exit} json' \
+    docs/evidencias-crud.md \
+    | jq -c '.[0:10][] | del(.id)' \
+    | while IFS= read -r chamado; do
+        curl --fail-with-body -sS -w '\nHTTP %{http_code}\n' \
+          -H 'Content-Type: application/json' --data "$chamado" "$api/chamados"
+      done
+)
+```
+
+Confirme os dez retornos HTTP 201. Em seguida, execute as cinco consultas e registre o código HTTP e o JSON exibidos pelo `curl -i`.
+
+```bash
+api=http://localhost:8080
+
+curl -i "$api/chamados/setor?nome=fInAnCeIrO"
+curl -i "$api/chamados/prioridade?nivel=alta"
+curl -i "$api/chamados/busca?texto=IMPRESSORA"
+curl -i "$api/chamados/criticos"
+curl -i "$api/chamados/resumo"
+```
+
+| Requisição | HTTP esperado | Resultado esperado com os dez chamados |
+| --- | --- | --- |
+| `GET /chamados/setor?nome=fInAnCeIrO` | 200 | Financeiro retorna os chamados de Ana Souza, Carla Reis e Isabela Dias. |
+| `GET /chamados/prioridade?nivel=alta` | 200 | A lista contém Ana Souza, Carla Reis, Elisa Costa e Heitor Nunes, cujo chamado já está resolvido. |
+| `GET /chamados/busca?texto=IMPRESSORA` | 200 | A lista contém o chamado “Impressora sem conexão”, de Bruno Lima. |
+| `GET /chamados/criticos` | 200 | A lista contém Ana Souza, Carla Reis e Elisa Costa. O chamado resolvido de Heitor Nunes fica fora. |
+| `GET /chamados/resumo` | 200 | `{"abertos":4,"emAndamento":3,"resolvidos":3,"total":10}` |
+
+## Persistência após reiniciar a API
+
+Na [gravação da demonstração](videos/persistencia-postgresql.mov), o `POST /chamados` recebe HTTP 201 por volta de 00:24. A aplicação é encerrada por volta de 00:49 e iniciada novamente. Aos 01:24, o `GET /chamados/15` retorna HTTP 200 com o mesmo JSON recebido no cadastro.
+
+```json
+{
+  "id": 15,
+  "titulo": "PC não liga",
+  "solicitante": "Douglas Aleixo",
+  "setor": "Tecnologia",
+  "prioridade": "BAIXA",
+  "status": "ABERTO"
+}
+```
+
+### Como repetir na versão atual
+
+Execute o POST abaixo em um terminal separado do processo Spring Boot. O HTTP esperado é 201. O comando salva o JSON e exibe o código HTTP e o registro criado. Os comandos usam `jq` para ler o ID retornado e comparar os dois JSONs.
+
+```bash
+api=http://localhost:8080
+evidencia=$(mktemp -d)
+
+curl --fail-with-body -sS -o "$evidencia/antes.json" -w 'HTTP %{http_code}\n' \
+  -X POST "$api/chamados" \
+  -H 'Content-Type: application/json' \
+  --data '{"titulo":"Persistência após reinício","solicitante":"Demonstração","setor":"Laboratório","prioridade":"MEDIA","status":"ABERTO"}'
+jq . "$evidencia/antes.json"
+id=$(jq -er '.id' "$evidencia/antes.json")
+```
+
+Pare o Spring Boot e inicie-o novamente com `./mvnw spring-boot:run`, mantendo o PostgreSQL em execução. Quando a API voltar, execute no mesmo terminal que fez o POST. O GET deve retornar HTTP 200 com o mesmo ID e os mesmos dados. O `diff` fica sem saída quando os JSONs são iguais.
+
+```bash
+curl --fail-with-body -sS -o "$evidencia/depois.json" -w 'HTTP %{http_code}\n' \
+  "$api/chamados/$id"
+jq . "$evidencia/depois.json"
+diff -u <(jq -S . "$evidencia/antes.json") <(jq -S . "$evidencia/depois.json")
+```

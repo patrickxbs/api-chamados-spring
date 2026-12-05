@@ -4,6 +4,7 @@ import br.edu.ufba.linguagens.chamados.dto.ChamadoResponse;
 import br.edu.ufba.linguagens.chamados.dto.NovoChamadoRequest;
 import br.edu.ufba.linguagens.chamados.dto.ResumoChamadosResponse;
 import br.edu.ufba.linguagens.chamados.service.ChamadoService;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -53,12 +54,12 @@ public class ChamadoController {
     }
 
     @PostMapping
-    public ResponseEntity<ChamadoResponse> cadastrar(@RequestBody NovoChamadoRequest novo) {
+    public ResponseEntity<ChamadoResponse> cadastrar(@Valid @RequestBody NovoChamadoRequest novo) {
         return ResponseEntity.status(HttpStatus.CREATED).body(service.cadastrar(novo));
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<ChamadoResponse> atualizar(@PathVariable long id, @RequestBody NovoChamadoRequest dados) {
+    public ResponseEntity<ChamadoResponse> atualizar(@PathVariable long id, @Valid @RequestBody NovoChamadoRequest dados) {
         return ResponseEntity.ok(service.atualizar(id, dados));
     }
 

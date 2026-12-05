@@ -65,11 +65,13 @@ O Hibernate converte as operações em SQL e o PostgreSQL grava os registros em 
 
 Antes da remoção da carga automática de dados, foram verificadas 14 requisições reais, cobrindo os oito endpoints, ID inexistente, buscas sem resultado e persistência após encerrar e iniciar novamente a API. O chamado criado permaneceu com o mesmo ID e dados; o total ficou em 11, sem duplicar a carga inicial que existia naquele momento. Essas evidências registram aquela execução; com o banco vazio e sem carga automática, os resultados dependerão dos cadastros feitos pelo POST.
 
-As evidências do Trabalho 01 são históricas e estão no documento indicado acima. As evidências das requisições do Trabalho 2 estão em [Testes do CRUD](docs/evidencias-crud.md).
+As evidências do Trabalho 01 estão no documento histórico indicado acima. O arquivo de [Testes do CRUD](docs/evidencias-crud.md) reúne as respostas registradas com PostgreSQL e o roteiro para registrar as cinco consultas complementares e o teste de reinício na versão atual. A [gravação da demonstração](docs/videos/persistencia-postgresql.mov) está no repositório.
 
 ## Atualização e exclusão
 
 O PUT recebe o mesmo DTO de entrada usado pelo POST (`NovoChamadoRequest`), com todos os campos: titulo, solicitante, setor, prioridade e status. O ID vem da URL. O Service busca o registro existente pelo Repository, altera seus campos e salva mantendo o ID. A resposta é HTTP 200 com `ChamadoResponse`. O PUT não cria registros quando o ID não existe: retorna HTTP 404 com `{"erro":"Chamado não encontrado"}`.
+
+No POST e no PUT, título, solicitante e setor são obrigatórios e têm limites de 200, 120 e 100 caracteres, respectivamente. Prioridade e status também são obrigatórios. Quando esses requisitos falham em um JSON legível, a validação do DTO retorna HTTP 400 com os campos inválidos na propriedade `erro`.
 
 O DELETE primeiro consulta o registro pelo Repository e depois o remove do banco dentro de uma transação. Retorna HTTP 204 sem corpo. Caso o ID não exista, retorna HTTP 404 com o mesmo JSON de erro. Consultar um chamado excluído também retorna 404.
 
