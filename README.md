@@ -1,523 +1,82 @@
-# API de Chamados de Suporte
+# API de chamados — Trabalho 02 em desenvolvimento
 
-Trabalho da disciplina **Linguagens para Aplicação Comercial** — Professor Joselito Júnior.
+Evolução do Trabalho 01 da disciplina Linguagens para Aplicação Comercial, professor Joselito Júnior.
 
-API REST para registrar e consultar chamados técnicos. Projeto com Java 17, Spring Boot e JSON. Os dados ficam em uma coleção em memória e são reiniciados quando a aplicação é encerrada.
+A primeira etapa substitui o ArrayList por PostgreSQL e Spring Data JPA, preservando os oito endpoints e os JSONs do Trabalho 01. Atualização e exclusão também estão disponíveis, completando as operações CRUD.
+
+## Versões
+
+- `trabalho-01`: tag que identifica a entrega com dados em memória.
+- `feat/trabalho-02`: branch de desenvolvimento da persistência.
+- A tag `trabalho-02` será criada quando a atividade estiver concluída.
+- [Documentação e evidências históricas do Trabalho 01](docs/trabalho-01.md).
 
 ## Executar
 
-Com JDK 17 e Maven instalados:
+Requer JDK 17 ou superior e Docker com Compose. O Maven Wrapper está incluído.
+
+Crie o arquivo de configuração local:
 
 ```bash
+cp .env.example .env
+```
+
+Configure `POSTGRES_DB` (banco), `SPRING_DATASOURCE_USERNAME` (usuário), `SPRING_DATASOURCE_PASSWORD` (senha) e `POSTGRES_PORT` (porta local) no `.env`. O Docker Compose lê esse arquivo automaticamente e a API também o carrega ao iniciar pela pasta do projeto. O `.env` é ignorado pelo Git; somente o `.env.example`, sem senha, deve ser versionado. Em um banco já existente, use a senha atual: alterar o `.env` não altera a senha gravada no volume do PostgreSQL.
+
+Depois, inicie o banco e a aplicação:
+
+```bash
+docker compose up -d --wait
 ./mvnw spring-boot:run
 ```
 
-A API ficará disponível em `http://localhost:8080`. A aplicação inicia com 10 chamados fictícios.
+Para parar o banco preservando os dados:
+
+```bash
+docker compose down
+```
+
+O volume `chamados_data` mantém os registros. `docker compose down -v` apaga os dados.
 
 ## Endpoints
 
-| Método | Caminho | Uso |
-|---|---|---|
-| GET | `/chamados` | Lista todos |
-| GET | `/chamados/{id}` | Consulta por identificador; retorna 404 se não existir |
-| GET | `/chamados/setor?nome=financeiro` | Filtra pelo setor, sem diferenciar maiúsculas/minúsculas |
-| GET | `/chamados/prioridade?nivel=alta` | Filtra por BAIXA, MEDIA ou ALTA |
-| GET | `/chamados/busca?texto=impressora` | Busca trecho no título, sem diferenciar maiúsculas/minúsculas |
-| GET | `/chamados/criticos` | Chamados de prioridade ALTA cujo status não é RESOLVIDO |
-| GET | `/chamados/resumo` | Quantidades por status e total |
-| POST | `/chamados` | Cadastra e retorna HTTP 201 com o chamado criado |
+Consulte [as saídas reais dos endpoints](docs/evidencias-crud.md) para as requisições executadas nos dez endpoints, com os JSONs retornados, códigos HTTP e respostas de erro.
 
-### Exemplo de cadastro
+| Método | Caminho                            | Resposta                                       |
+| ------ | ---------------------------------- | ---------------------------------------------- |
+| GET    | `/chamados`                        | Lista de chamados                              |
+| GET    | `/chamados/{id}`                   | Chamado, ou 404                                |
+| GET    | `/chamados/setor?nome=financeiro`  | Busca parcial sem distinção de caixa           |
+| GET    | `/chamados/prioridade?nivel=alta`  | Filtro de prioridade                           |
+| GET    | `/chamados/busca?texto=impressora` | Busca parcial no título sem distinção de caixa |
+| GET    | `/chamados/criticos`               | ALTA e status diferente de RESOLVIDO           |
+| GET    | `/chamados/resumo`                 | abertos, emAndamento, resolvidos e total       |
+| POST   | `/chamados`                        | Chamado criado, HTTP 201                       |
+| PUT    | `/chamados/{id}`                   | Chamado atualizado, HTTP 200, ou 404           |
+| DELETE | `/chamados/{id}`                   | Excluído, HTTP 204 sem corpo, ou 404           |
 
-```json
-{
-  "method": "POST",
-  "url": "http://localhost:8080/chamados",
-  "headers": {
-    "Accept": "application/json",
-    "Content-Type": "application/json"
-  },
-  "body": {
-    "titulo": "Impressora do laboratório sem papel",
-    "solicitante": "Marina Santos",
-    "setor": "Laboratório",
-    "prioridade": "MEDIA",
-    "status": "ABERTO"
-  }
-}
-```
+## Análise técnica da persistência
 
-O identificador é gerado pelo servidor. Os campos de prioridade aceitam `BAIXA`, `MEDIA`, `ALTA`; status aceita `ABERTO`, `EM_ANDAMENTO`, `RESOLVIDO`.
+`Chamado` passou de record para classe com `@Entity`, construtor sem argumentos, getters/setters e ID gerado pelo PostgreSQL (`IDENTITY`). Prioridade e status são gravados como texto (`EnumType.STRING`). Os DTOs continuam records no pacote dto, preservando o formato JSON; a entidade descreve a tabela e os DTOs descrevem a entrada/saída da API.
 
-## Evidências dos testes
+O Controller recebe HTTP e delega ao Service, que retorna os DTOs de resposta prontos. A conversão da entidade para `ChamadoResponse` acontece no Service. O Service usa `ChamadoRepository`, que estende `JpaRepository`: o Spring Data gera as operações e consultas a partir dos métodos declarados. A aplicação não guarda mais uma coleção de chamados nem um contador de IDs. Listas retornadas pelo Repository são resultados de consultas ao banco.
 
-Requisições executadas localmente em 10/11/2026, com a aplicação iniciada em `http://localhost:8080`. As respostas abaixo foram obtidas diretamente da API. A sequência inclui 11 requisições; o POST cria o chamado 11, que é verificado logo depois.
+O Hibernate converte as operações em SQL e o PostgreSQL grava os registros em disco. Reiniciar a API não apaga a tabela; `ddl-auto=update` preserva os dados. A aplicação não cadastra dados automaticamente ao iniciar. Em um banco novo, a listagem começa vazia; os chamados devem ser cadastrados pelo POST. Para atender à atividade, cadastre pelo menos 10 chamados fictícios para a demonstração. Registros já existentes no PostgreSQL são preservados.
 
-### 1. Listar todos os chamados
+## Evidências do Trabalho 02
 
-Requisição: `GET /chamados`
+Em 05/12/2026, foram documentadas [37 requisições reais com as saídas registradas](docs/evidencias-crud.md), cobrindo os dez endpoints, erros 400/404, validação dos dados de entrada, CRUD e persistência após reiniciar a API. Um POST de cadastro é mostrado em detalhe; mais nove requisições POST foram feitas para popular o banco, completando dez chamados fictícios; o chamado temporário do CRUD foi excluído.
 
-```json
-{
-  "method": "GET",
-  "url": "http://localhost:8080/chamados",
-  "headers": {
-    "Accept": "application/json"
-  }
-}
-```
+Antes da remoção da carga automática de dados, foram verificadas 14 requisições reais, cobrindo os oito endpoints, ID inexistente, buscas sem resultado e persistência após encerrar e iniciar novamente a API. O chamado criado permaneceu com o mesmo ID e dados; o total ficou em 11, sem duplicar a carga inicial que existia naquele momento. Essas evidências registram aquela execução; com o banco vazio e sem carga automática, os resultados dependerão dos cadastros feitos pelo POST.
 
-Resposta HTTP 200:
+As evidências do Trabalho 01 estão no documento histórico indicado acima. O arquivo de [evidências dos endpoints](docs/evidencias-crud.md) reúne as respostas reais dos dez endpoints com PostgreSQL, a confirmação de persistência após reiniciar a API e o roteiro para repetir o teste. A [gravação da demonstração](docs/videos/persistencia-postgresql.mov) está no repositório.
 
-```json
-[
-  {
-    "id": 1,
-    "titulo": "Computador não liga",
-    "solicitante": "Ana Souza",
-    "setor": "Financeiro",
-    "prioridade": "ALTA",
-    "status": "ABERTO"
-  },
-  {
-    "id": 2,
-    "titulo": "Impressora sem conexão",
-    "solicitante": "Bruno Lima",
-    "setor": "Recursos Humanos",
-    "prioridade": "MEDIA",
-    "status": "EM_ANDAMENTO"
-  },
-  {
-    "id": 3,
-    "titulo": "Acesso ao sistema bloqueado",
-    "solicitante": "Carla Reis",
-    "setor": "Financeiro",
-    "prioridade": "ALTA",
-    "status": "EM_ANDAMENTO"
-  },
-  {
-    "id": 4,
-    "titulo": "Instalar editor de texto",
-    "solicitante": "Diego Alves",
-    "setor": "Marketing",
-    "prioridade": "BAIXA",
-    "status": "RESOLVIDO"
-  },
-  {
-    "id": 5,
-    "titulo": "Rede instável no escritório",
-    "solicitante": "Elisa Costa",
-    "setor": "Comercial",
-    "prioridade": "ALTA",
-    "status": "ABERTO"
-  },
-  {
-    "id": 6,
-    "titulo": "Configurar e-mail corporativo",
-    "solicitante": "Felipe Rocha",
-    "setor": "Operações",
-    "prioridade": "MEDIA",
-    "status": "RESOLVIDO"
-  },
-  {
-    "id": 7,
-    "titulo": "Teclado com teclas defeituosas",
-    "solicitante": "Giovana Melo",
-    "setor": "Marketing",
-    "prioridade": "BAIXA",
-    "status": "ABERTO"
-  },
-  {
-    "id": 8,
-    "titulo": "VPN não conecta",
-    "solicitante": "Heitor Nunes",
-    "setor": "Tecnologia",
-    "prioridade": "ALTA",
-    "status": "RESOLVIDO"
-  },
-  {
-    "id": 9,
-    "titulo": "Monitor piscando",
-    "solicitante": "Isabela Dias",
-    "setor": "Financeiro",
-    "prioridade": "MEDIA",
-    "status": "EM_ANDAMENTO"
-  },
-  {
-    "id": 10,
-    "titulo": "Solicitar acesso à pasta compartilhada",
-    "solicitante": "João Pedro",
-    "setor": "Recursos Humanos",
-    "prioridade": "BAIXA",
-    "status": "ABERTO"
-  }
-]
-```
+## Atualização e exclusão
 
-Explicação: a resposta contém os 10 chamados fictícios carregados ao iniciar a aplicação.
+O PUT recebe o mesmo DTO de entrada usado pelo POST (`NovoChamadoRequest`), com todos os campos: titulo, solicitante, setor, prioridade e status. O ID vem da URL. O Service busca o registro existente pelo Repository, altera seus campos e salva mantendo o ID. A resposta é HTTP 200 com `ChamadoResponse`. O PUT não cria registros quando o ID não existe: retorna HTTP 404 com `{"erro":"Chamado não encontrado"}`.
 
-### 2. Consultar chamado existente
+No POST e no PUT, título, solicitante e setor são obrigatórios e têm limites de 200, 120 e 100 caracteres, respectivamente. Prioridade e status também são obrigatórios. Quando esses requisitos falham em um JSON legível, a validação do DTO retorna HTTP 400 com os campos inválidos na propriedade `erro`.
 
-Requisição: `GET /chamados/1`
+O DELETE primeiro consulta o registro pelo Repository e depois o remove do banco dentro de uma transação. Retorna HTTP 204 sem corpo. Caso o ID não exista, retorna HTTP 404 com o mesmo JSON de erro. Consultar um chamado excluído também retorna 404.
 
-```json
-{
-  "method": "GET",
-  "url": "http://localhost:8080/chamados/1",
-  "headers": {
-    "Accept": "application/json"
-  }
-}
-```
-
-Resposta HTTP 200:
-
-```json
-{
-  "id": 1,
-  "titulo": "Computador não liga",
-  "solicitante": "Ana Souza",
-  "setor": "Financeiro",
-  "prioridade": "ALTA",
-  "status": "ABERTO"
-}
-```
-
-Explicação: o ID 1 existe e seus dados são retornados como um objeto JSON.
-
-### 3. Consultar chamado inexistente
-
-Requisição: `GET /chamados/999`
-
-```json
-{
-  "method": "GET",
-  "url": "http://localhost:8080/chamados/999",
-  "headers": {
-    "Accept": "application/json"
-  }
-}
-```
-
-Resposta HTTP 404:
-
-```json
-{
-  "erro": "Chamado não encontrado"
-}
-```
-
-Explicação: como não há chamado com esse ID, a API responde com `NOT_FOUND`.
-
-### 4. Filtrar setor sem diferenciar maiúsculas e minúsculas
-
-Requisição: `GET /chamados/setor?nome=fInAnCeIrO`
-
-```json
-{
-  "method": "GET",
-  "url": "http://localhost:8080/chamados/setor?nome=fInAnCeIrO",
-  "headers": {
-    "Accept": "application/json"
-  }
-}
-```
-
-Resposta HTTP 200:
-
-```json
-[
-  {
-    "id": 1,
-    "titulo": "Computador não liga",
-    "solicitante": "Ana Souza",
-    "setor": "Financeiro",
-    "prioridade": "ALTA",
-    "status": "ABERTO"
-  },
-  {
-    "id": 3,
-    "titulo": "Acesso ao sistema bloqueado",
-    "solicitante": "Carla Reis",
-    "setor": "Financeiro",
-    "prioridade": "ALTA",
-    "status": "EM_ANDAMENTO"
-  },
-  {
-    "id": 9,
-    "titulo": "Monitor piscando",
-    "solicitante": "Isabela Dias",
-    "setor": "Financeiro",
-    "prioridade": "MEDIA",
-    "status": "EM_ANDAMENTO"
-  }
-]
-```
-
-Explicação: o filtro encontra os três chamados do Financeiro apesar da combinação de letras maiúsculas e minúsculas na busca.
-
-### 5. Filtrar por prioridade
-
-Requisição: `GET /chamados/prioridade?nivel=alta`
-
-```json
-{
-  "method": "GET",
-  "url": "http://localhost:8080/chamados/prioridade?nivel=alta",
-  "headers": {
-    "Accept": "application/json"
-  }
-}
-```
-
-Resposta HTTP 200:
-
-```json
-[
-  {
-    "id": 1,
-    "titulo": "Computador não liga",
-    "solicitante": "Ana Souza",
-    "setor": "Financeiro",
-    "prioridade": "ALTA",
-    "status": "ABERTO"
-  },
-  {
-    "id": 3,
-    "titulo": "Acesso ao sistema bloqueado",
-    "solicitante": "Carla Reis",
-    "setor": "Financeiro",
-    "prioridade": "ALTA",
-    "status": "EM_ANDAMENTO"
-  },
-  {
-    "id": 5,
-    "titulo": "Rede instável no escritório",
-    "solicitante": "Elisa Costa",
-    "setor": "Comercial",
-    "prioridade": "ALTA",
-    "status": "ABERTO"
-  },
-  {
-    "id": 8,
-    "titulo": "VPN não conecta",
-    "solicitante": "Heitor Nunes",
-    "setor": "Tecnologia",
-    "prioridade": "ALTA",
-    "status": "RESOLVIDO"
-  }
-]
-```
-
-Explicação: são retornados os quatro chamados com prioridade `ALTA`, inclusive o resolvido, pois este filtro considera somente a prioridade.
-
-### 6. Buscar no título sem diferenciar maiúsculas e minúsculas
-
-Requisição: `GET /chamados/busca?texto=IMPRESSORA`
-
-```json
-{
-  "method": "GET",
-  "url": "http://localhost:8080/chamados/busca?texto=IMPRESSORA",
-  "headers": {
-    "Accept": "application/json"
-  }
-}
-```
-
-Resposta HTTP 200:
-
-```json
-[
-  {
-    "id": 2,
-    "titulo": "Impressora sem conexão",
-    "solicitante": "Bruno Lima",
-    "setor": "Recursos Humanos",
-    "prioridade": "MEDIA",
-    "status": "EM_ANDAMENTO"
-  }
-]
-```
-
-Explicação: o título foi encontrado mesmo com o texto de busca em letras maiúsculas.
-
-### 7. Busca sem correspondência
-
-Requisição: `GET /chamados/busca?texto=termo-inexistente`
-
-```json
-{
-  "method": "GET",
-  "url": "http://localhost:8080/chamados/busca?texto=termo-inexistente",
-  "headers": {
-    "Accept": "application/json"
-  }
-}
-```
-
-Resposta HTTP 200:
-
-```json
-[]
-```
-
-Explicação: a consulta foi válida, mas nenhum título contém o termo; por isso a API retorna uma lista vazia.
-
-### 8. Listar chamados críticos
-
-Requisição: `GET /chamados/criticos`
-
-```json
-{
-  "method": "GET",
-  "url": "http://localhost:8080/chamados/criticos",
-  "headers": {
-    "Accept": "application/json"
-  }
-}
-```
-
-Resposta HTTP 200:
-
-```json
-[
-  {
-    "id": 1,
-    "titulo": "Computador não liga",
-    "solicitante": "Ana Souza",
-    "setor": "Financeiro",
-    "prioridade": "ALTA",
-    "status": "ABERTO"
-  },
-  {
-    "id": 3,
-    "titulo": "Acesso ao sistema bloqueado",
-    "solicitante": "Carla Reis",
-    "setor": "Financeiro",
-    "prioridade": "ALTA",
-    "status": "EM_ANDAMENTO"
-  },
-  {
-    "id": 5,
-    "titulo": "Rede instável no escritório",
-    "solicitante": "Elisa Costa",
-    "setor": "Comercial",
-    "prioridade": "ALTA",
-    "status": "ABERTO"
-  }
-]
-```
-
-Explicação: o resultado combina prioridade `ALTA` com status diferente de `RESOLVIDO`; o chamado de ID 8, embora prioritário, fica de fora por estar resolvido.
-
-### 9. Consultar resumo por status
-
-Requisição: `GET /chamados/resumo`
-
-```json
-{
-  "method": "GET",
-  "url": "http://localhost:8080/chamados/resumo",
-  "headers": {
-    "Accept": "application/json"
-  }
-}
-```
-
-Resposta HTTP 200:
-
-```json
-{
-  "abertos": 4,
-  "emAndamento": 3,
-  "resolvidos": 3,
-  "total": 10
-}
-```
-
-Explicação: os totais correspondem aos 10 chamados iniciais, distribuídos entre os três status.
-
-### 10. Cadastrar chamado
-
-Requisição: `POST /chamados`
-
-```json
-{
-  "method": "POST",
-  "url": "http://localhost:8080/chamados",
-  "headers": {
-    "Accept": "application/json",
-    "Content-Type": "application/json"
-  },
-  "body": {
-    "titulo": "Impressora do laboratorio sem papel",
-    "solicitante": "Marina Santos",
-    "setor": "Laboratorio",
-    "prioridade": "MEDIA",
-    "status": "ABERTO"
-  }
-}
-```
-
-Resposta HTTP 201:
-
-```json
-{
-  "id": 11,
-  "titulo": "Impressora do laboratorio sem papel",
-  "solicitante": "Marina Santos",
-  "setor": "Laboratorio",
-  "prioridade": "MEDIA",
-  "status": "ABERTO"
-}
-```
-
-Explicação: a API recebeu o JSON, atribuiu o próximo ID disponível (11), guardou o chamado em memória e respondeu com `CREATED`.
-
-### 11. Verificar o chamado cadastrado
-
-Requisição: `GET /chamados/11`
-
-```json
-{
-  "method": "GET",
-  "url": "http://localhost:8080/chamados/11",
-  "headers": {
-    "Accept": "application/json"
-  }
-}
-```
-
-Resposta HTTP 200:
-
-```json
-{
-  "id": 11,
-  "titulo": "Impressora do laboratorio sem papel",
-  "solicitante": "Marina Santos",
-  "setor": "Laboratorio",
-  "prioridade": "MEDIA",
-  "status": "ABERTO"
-}
-```
-
-Explicação: a consulta confirma que o chamado criado pelo POST está disponível durante a execução atual da aplicação.
-
-## Análise técnica
-
-### Como o Spring Boot recebe e processa requisições HTTP
-
-O servidor web embutido do Spring Boot (Tomcat, por padrão) escuta a porta configurada. O Spring MVC identifica o método do controller associado ao método HTTP e ao caminho, converte parâmetros e corpo da requisição, chama o método e transforma o retorno em uma resposta HTTP.
-
-### Função do Controller
-
-O `ChamadoController` define os caminhos REST, recebe parâmetros e JSON, delega as operações ao `ChamadoService` e devolve os resultados com os status HTTP apropriados. As regras de consulta e o acesso aos dados ficam no service.
-
-### Conversão entre Java e JSON
-
-O Spring Boot usa o Jackson, integrado ao starter Web, para converter o JSON recebido em `NovoChamadoRequest` e serializar os DTOs de resposta (`ChamadoResponse` e `ResumoChamadosResponse`) em JSON. O modelo `Chamado` continua como `record` no pacote `model`, enquanto os DTOs ficam no pacote `dto`. Os enums são representados pelos nomes das constantes.
-
-### Persistência em memória
-
-Os chamados ficam em uma coleção Java (`ArrayList`) dentro do processo da aplicação. A memória é volátil e não existe gravação em arquivo ou banco de dados; ao reiniciar, a coleção é criada novamente com os 10 dados fictícios, e os cadastros feitos durante a execução se perdem.
+A consulta por ID, a atualização e a exclusão buscam a entidade com `findById` do Repository e lançam um erro 404 se ela não existir. A consulta converte a entidade em DTO; atualização e exclusão usam a entidade para salvar ou remover o registro. O `ApiExceptionHandler` centraliza a transformação desses erros em respostas HTTP com o campo `erro`, evitando repetir essa montagem no Controller.

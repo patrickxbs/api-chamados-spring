@@ -3,14 +3,13 @@ package br.edu.ufba.linguagens.chamados.controller;
 import br.edu.ufba.linguagens.chamados.dto.ChamadoResponse;
 import br.edu.ufba.linguagens.chamados.dto.NovoChamadoRequest;
 import br.edu.ufba.linguagens.chamados.dto.ResumoChamadosResponse;
-import br.edu.ufba.linguagens.chamados.model.Chamado;
 import br.edu.ufba.linguagens.chamados.service.ChamadoService;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.Map;
 
 @RestController
 @RequestMapping("/chamados")
@@ -20,44 +19,53 @@ public class ChamadoController {
     public ChamadoController(ChamadoService service) { this.service = service; }
 
     @GetMapping
-    public List<ChamadoResponse> listarTodos() {
-        return service.listarTodos().stream().map(ChamadoResponse::from).toList();
+    public ResponseEntity<List<ChamadoResponse>> listarTodos() {
+        return ResponseEntity.ok(service.listarTodos());
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<?> buscarPorId(@PathVariable long id) {
-        Chamado chamado = service.buscarPorId(id);
-        return chamado == null
-                ? ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("erro", "Chamado não encontrado"))
-                : ResponseEntity.ok(ChamadoResponse.from(chamado));
+    public ResponseEntity<ChamadoResponse> buscarPorId(@PathVariable long id) {
+        return ResponseEntity.ok(service.buscarPorId(id));
     }
 
     @GetMapping("/setor")
-    public List<ChamadoResponse> buscarPorSetor(@RequestParam String nome) {
-        return service.buscarPorSetor(nome).stream().map(ChamadoResponse::from).toList();
+    public ResponseEntity<List<ChamadoResponse>> buscarPorSetor(@RequestParam String nome) {
+        return ResponseEntity.ok(service.buscarPorSetor(nome));
     }
 
     @GetMapping("/prioridade")
-    public List<ChamadoResponse> buscarPorPrioridade(@RequestParam String nivel) {
-        return service.buscarPorPrioridade(nivel).stream().map(ChamadoResponse::from).toList();
+    public ResponseEntity<List<ChamadoResponse>> buscarPorPrioridade(@RequestParam String nivel) {
+        return ResponseEntity.ok(service.buscarPorPrioridade(nivel));
     }
 
     @GetMapping("/busca")
-    public List<ChamadoResponse> buscarPorTitulo(@RequestParam String texto) {
-        return service.buscarPorTitulo(texto).stream().map(ChamadoResponse::from).toList();
+    public ResponseEntity<List<ChamadoResponse>> buscarPorTitulo(@RequestParam("texto") String titulo) {
+        return ResponseEntity.ok(service.buscarPorTitulo(titulo));
     }
 
     @GetMapping("/criticos")
-    public List<ChamadoResponse> listarCriticos() {
-        return service.listarCriticos().stream().map(ChamadoResponse::from).toList();
+    public ResponseEntity<List<ChamadoResponse>> listarCriticos() {
+        return ResponseEntity.ok(service.listarCriticos());
     }
 
     @GetMapping("/resumo")
-    public ResumoChamadosResponse obterResumo() { return service.obterResumo(); }
+    public ResponseEntity<ResumoChamadosResponse> obterResumo() {
+        return ResponseEntity.ok(service.obterResumo());
+    }
 
     @PostMapping
-    public ResponseEntity<ChamadoResponse> cadastrar(@RequestBody NovoChamadoRequest novo) {
-        Chamado criado = service.cadastrar(novo);
-        return ResponseEntity.status(HttpStatus.CREATED).body(ChamadoResponse.from(criado));
+    public ResponseEntity<ChamadoResponse> cadastrar(@Valid @RequestBody NovoChamadoRequest novo) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.cadastrar(novo));
+    }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<ChamadoResponse> atualizar(@PathVariable long id, @Valid @RequestBody NovoChamadoRequest dados) {
+        return ResponseEntity.ok(service.atualizar(id, dados));
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> excluir(@PathVariable long id) {
+        service.excluir(id);
+        return ResponseEntity.noContent().build();
     }
 }
