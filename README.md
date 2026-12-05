@@ -40,6 +40,8 @@ O volume `chamados_data` mantém os registros. `docker compose down -v` apaga os
 
 ## Endpoints
 
+Consulte [as saídas reais dos endpoints](docs/evidencias-crud.md) para as requisições executadas nos dez endpoints, com os JSONs retornados, códigos HTTP e respostas de erro.
+
 | Método | Caminho                            | Resposta                                       |
 | ------ | ---------------------------------- | ---------------------------------------------- |
 | GET    | `/chamados`                        | Lista de chamados                              |
@@ -63,9 +65,11 @@ O Hibernate converte as operações em SQL e o PostgreSQL grava os registros em 
 
 ## Evidências do Trabalho 02
 
+Em 05/12/2026, foram documentadas [37 requisições reais com as saídas registradas](docs/evidencias-crud.md), cobrindo os dez endpoints, erros 400/404, validação dos dados de entrada, CRUD e persistência após reiniciar a API. Um POST de cadastro é mostrado em detalhe; mais nove requisições POST foram feitas para popular o banco, completando dez chamados fictícios; o chamado temporário do CRUD foi excluído.
+
 Antes da remoção da carga automática de dados, foram verificadas 14 requisições reais, cobrindo os oito endpoints, ID inexistente, buscas sem resultado e persistência após encerrar e iniciar novamente a API. O chamado criado permaneceu com o mesmo ID e dados; o total ficou em 11, sem duplicar a carga inicial que existia naquele momento. Essas evidências registram aquela execução; com o banco vazio e sem carga automática, os resultados dependerão dos cadastros feitos pelo POST.
 
-As evidências do Trabalho 01 estão no documento histórico indicado acima. O arquivo de [Testes do CRUD](docs/evidencias-crud.md) reúne as respostas registradas com PostgreSQL e o roteiro para registrar as cinco consultas complementares e o teste de reinício na versão atual. A [gravação da demonstração](docs/videos/persistencia-postgresql.mov) está no repositório.
+As evidências do Trabalho 01 estão no documento histórico indicado acima. O arquivo de [evidências dos endpoints](docs/evidencias-crud.md) reúne as respostas reais dos dez endpoints com PostgreSQL, a confirmação de persistência após reiniciar a API e o roteiro para repetir o teste. A [gravação da demonstração](docs/videos/persistencia-postgresql.mov) está no repositório.
 
 ## Atualização e exclusão
 

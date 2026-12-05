@@ -1,19 +1,96 @@
-# Evidências do Trabalho 02
+# Evidências do Trabalho 02 — 05/12/2026
 
-Execução real em 29/11/2026 com PostgreSQL e API na porta 18080. Foi criado e excluído somente o chamado temporário do teste.
+O banco foi criado vazio para esta execução. Foram cadastrados dez chamados fictícios por POST e um chamado temporário para testar PUT e DELETE. Ao final, os dez chamados iniciais permaneceram inalterados. A API foi encerrada e iniciada novamente, mantendo o banco em execução; a última consulta confirmou a mesma listagem, com IDs e dados iguais.
 
-## 1. GET /chamados
+Estão detalhadas abaixo **28 requisições reais**, além de nove cadastros resumidos para popular o banco, totalizando **37 requisições documentadas** com verificações dos códigos HTTP e, nos casos de sucesso e erros de negócio, dos conteúdos retornados. A cobertura inclui os dez endpoints, filtros, buscas sem resultado, atualização sem criar registro adicional, exclusão, validação dos dados de entrada e persistência.
 
-Requisição:
+Os corpos das respostas reais abaixo foram apenas formatados para leitura.
+
+## Resumo das requisições
+
+| Nº  | Método | Caminho                                   | HTTP |
+| --- | ------ | ----------------------------------------- | ---- |
+| 1   | GET    | `/chamados`                               | 200  |
+| 2   | POST   | `/chamados`                               | 201  |
+| 3   | GET    | `/chamados`                               | 200  |
+| 4   | GET    | `/chamados/1`                             | 200  |
+| 5   | GET    | `/chamados/999999999`                     | 404  |
+| 6   | GET    | `/chamados/setor?nome=fInAnCeIrO`         | 200  |
+| 7   | GET    | `/chamados/setor?nome=fin`                | 200  |
+| 8   | GET    | `/chamados/prioridade?nivel=alta`         | 200  |
+| 9   | GET    | `/chamados/busca?texto=IMPRESSORA`        | 200  |
+| 10  | GET    | `/chamados/busca?texto=termo-inexistente` | 200  |
+| 11  | GET    | `/chamados/criticos`                      | 200  |
+| 12  | GET    | `/chamados/resumo`                        | 200  |
+| 13  | POST   | `/chamados`                               | 201  |
+| 14  | PUT    | `/chamados/11`                            | 200  |
+| 15  | GET    | `/chamados/11`                            | 200  |
+| 16  | GET    | `/chamados/resumo`                        | 200  |
+| 17  | PUT    | `/chamados/999999999`                     | 404  |
+| 18  | DELETE | `/chamados/11`                            | 204  |
+| 19  | GET    | `/chamados/11`                            | 404  |
+| 20  | DELETE | `/chamados/11`                            | 404  |
+| 21  | GET    | `/chamados/prioridade?nivel=urgente`      | 400  |
+| 22  | GET    | `/chamados/setor`                         | 400  |
+| 23  | GET    | `/chamados/abc`                           | 400  |
+| 24  | GET    | `/chamados`                               | 200  |
+| 25  | GET    | `/chamados`                               | 200  |
+| 26 | POST | `/chamados` | 400 |
+| 27 | PUT | `/chamados/1` | 400 |
+| 28 | POST | `/chamados` | 400 |
+
+## 1. Banco novo: lista vazia
+
+Data: `2026-12-05T11:17:24.136320-03:00`.
+
+Requisição: `GET http://localhost:8080/chamados`.
+
+Resposta: **HTTP 200**.
+
+```json
+[]
+```
+
+## 2. Cadastro inicial: Computador não liga
+
+Data: `2026-12-05T11:17:24.219998-03:00`.
+
+Requisição: `POST http://localhost:8080/chamados`.
+
+Corpo enviado (`Content-Type: application/json`):
 
 ```json
 {
-  "method": "GET",
-  "url": "http://localhost:18080/chamados"
+  "titulo": "Computador não liga",
+  "solicitante": "Ana Souza",
+  "setor": "Financeiro",
+  "prioridade": "ALTA",
+  "status": "ABERTO"
 }
 ```
 
-Resposta HTTP 200:
+Resposta: **HTTP 201**.
+
+```json
+{
+  "id": 1,
+  "titulo": "Computador não liga",
+  "solicitante": "Ana Souza",
+  "setor": "Financeiro",
+  "prioridade": "ALTA",
+  "status": "ABERTO"
+}
+```
+
+Após esse cadastro, foram feitas **mais nove requisições POST** para popular o banco com chamados de diferentes setores, prioridades e status. Todas retornaram **HTTP 201**, completando dez chamados. As requisições seguem o mesmo formato do exemplo acima.
+
+## 3. Listar os dez chamados cadastrados
+
+Data: `2026-12-05T11:17:24.273676-03:00`.
+
+Requisição: `GET http://localhost:8080/chamados`.
+
+Resposta: **HTTP 200**.
 
 ```json
 [
@@ -96,256 +173,366 @@ Resposta HTTP 200:
     "setor": "Recursos Humanos",
     "prioridade": "BAIXA",
     "status": "ABERTO"
+  }
+]
+```
+
+## 4. Consultar chamado existente
+
+Data: `2026-12-05T11:17:24.287106-03:00`.
+
+Requisição: `GET http://localhost:8080/chamados/1`.
+
+Resposta: **HTTP 200**.
+
+```json
+{
+  "id": 1,
+  "titulo": "Computador não liga",
+  "solicitante": "Ana Souza",
+  "setor": "Financeiro",
+  "prioridade": "ALTA",
+  "status": "ABERTO"
+}
+```
+
+## 5. Consultar ID inexistente
+
+Data: `2026-12-05T11:17:24.296546-03:00`.
+
+Requisição: `GET http://localhost:8080/chamados/999999999`.
+
+Resposta: **HTTP 404**.
+
+```json
+{
+  "erro": "Chamado não encontrado"
+}
+```
+
+## 6. Setor sem distinção de caixa
+
+Data: `2026-12-05T11:17:24.332462-03:00`.
+
+Requisição: `GET http://localhost:8080/chamados/setor?nome=fInAnCeIrO`.
+
+Resposta: **HTTP 200**.
+
+```json
+[
+  {
+    "id": 1,
+    "titulo": "Computador não liga",
+    "solicitante": "Ana Souza",
+    "setor": "Financeiro",
+    "prioridade": "ALTA",
+    "status": "ABERTO"
   },
   {
-    "id": 11,
-    "titulo": "Verificação de persistência",
-    "solicitante": "Aluno",
-    "setor": "Laboratório",
+    "id": 3,
+    "titulo": "Acesso ao sistema bloqueado",
+    "solicitante": "Carla Reis",
+    "setor": "Financeiro",
+    "prioridade": "ALTA",
+    "status": "EM_ANDAMENTO"
+  },
+  {
+    "id": 9,
+    "titulo": "Monitor piscando",
+    "solicitante": "Isabela Dias",
+    "setor": "Financeiro",
     "prioridade": "MEDIA",
+    "status": "EM_ANDAMENTO"
+  }
+]
+```
+
+## 7. Setor por trecho
+
+Data: `2026-12-05T11:17:24.339357-03:00`.
+
+Requisição: `GET http://localhost:8080/chamados/setor?nome=fin`.
+
+Resposta: **HTTP 200**.
+
+```json
+[
+  {
+    "id": 1,
+    "titulo": "Computador não liga",
+    "solicitante": "Ana Souza",
+    "setor": "Financeiro",
+    "prioridade": "ALTA",
+    "status": "ABERTO"
+  },
+  {
+    "id": 3,
+    "titulo": "Acesso ao sistema bloqueado",
+    "solicitante": "Carla Reis",
+    "setor": "Financeiro",
+    "prioridade": "ALTA",
+    "status": "EM_ANDAMENTO"
+  },
+  {
+    "id": 9,
+    "titulo": "Monitor piscando",
+    "solicitante": "Isabela Dias",
+    "setor": "Financeiro",
+    "prioridade": "MEDIA",
+    "status": "EM_ANDAMENTO"
+  }
+]
+```
+
+## 8. Prioridade alta
+
+Data: `2026-12-05T11:17:24.349571-03:00`.
+
+Requisição: `GET http://localhost:8080/chamados/prioridade?nivel=alta`.
+
+Resposta: **HTTP 200**.
+
+```json
+[
+  {
+    "id": 1,
+    "titulo": "Computador não liga",
+    "solicitante": "Ana Souza",
+    "setor": "Financeiro",
+    "prioridade": "ALTA",
+    "status": "ABERTO"
+  },
+  {
+    "id": 3,
+    "titulo": "Acesso ao sistema bloqueado",
+    "solicitante": "Carla Reis",
+    "setor": "Financeiro",
+    "prioridade": "ALTA",
+    "status": "EM_ANDAMENTO"
+  },
+  {
+    "id": 5,
+    "titulo": "Rede instável no escritório",
+    "solicitante": "Elisa Costa",
+    "setor": "Comercial",
+    "prioridade": "ALTA",
+    "status": "ABERTO"
+  },
+  {
+    "id": 8,
+    "titulo": "VPN não conecta",
+    "solicitante": "Heitor Nunes",
+    "setor": "Tecnologia",
+    "prioridade": "ALTA",
+    "status": "RESOLVIDO"
+  }
+]
+```
+
+## 9. Busca no título
+
+Data: `2026-12-05T11:17:24.355023-03:00`.
+
+Requisição: `GET http://localhost:8080/chamados/busca?texto=IMPRESSORA`.
+
+Resposta: **HTTP 200**.
+
+```json
+[
+  {
+    "id": 2,
+    "titulo": "Impressora sem conexão",
+    "solicitante": "Bruno Lima",
+    "setor": "Recursos Humanos",
+    "prioridade": "MEDIA",
+    "status": "EM_ANDAMENTO"
+  }
+]
+```
+
+## 10. Busca sem resultado
+
+Data: `2026-12-05T11:17:24.360645-03:00`.
+
+Requisição: `GET http://localhost:8080/chamados/busca?texto=termo-inexistente`.
+
+Resposta: **HTTP 200**.
+
+```json
+[]
+```
+
+## 11. Chamados críticos
+
+Data: `2026-12-05T11:17:24.370686-03:00`.
+
+Requisição: `GET http://localhost:8080/chamados/criticos`.
+
+Resposta: **HTTP 200**.
+
+```json
+[
+  {
+    "id": 1,
+    "titulo": "Computador não liga",
+    "solicitante": "Ana Souza",
+    "setor": "Financeiro",
+    "prioridade": "ALTA",
+    "status": "ABERTO"
+  },
+  {
+    "id": 3,
+    "titulo": "Acesso ao sistema bloqueado",
+    "solicitante": "Carla Reis",
+    "setor": "Financeiro",
+    "prioridade": "ALTA",
+    "status": "EM_ANDAMENTO"
+  },
+  {
+    "id": 5,
+    "titulo": "Rede instável no escritório",
+    "solicitante": "Elisa Costa",
+    "setor": "Comercial",
+    "prioridade": "ALTA",
     "status": "ABERTO"
   }
 ]
 ```
 
-Quantidade inicial usada para conferir que o PUT não cria outro registro.
+## 12. Resumo dos dez chamados
 
-## 2. POST /chamados
+Data: `2026-12-05T11:17:24.385209-03:00`.
 
-Requisição:
+Requisição: `GET http://localhost:8080/chamados/resumo`.
+
+Resposta: **HTTP 200**.
 
 ```json
 {
-  "method": "POST",
-  "url": "http://localhost:18080/chamados",
-  "headers": {
-    "Content-Type": "application/json"
-  },
-  "body": {
-    "titulo": "Impressora de teste CRUD",
-    "solicitante": "Teste CRUD",
-    "setor": "Laboratório",
-    "prioridade": "MEDIA",
-    "status": "ABERTO"
-  }
+  "abertos": 4,
+  "emAndamento": 3,
+  "resolvidos": 3,
+  "total": 10
 }
 ```
 
-Resposta HTTP 201:
+## 13. Cadastro temporário para o CRUD
+
+Data: `2026-12-05T11:17:24.389775-03:00`.
+
+Requisição: `POST http://localhost:8080/chamados`.
+
+Corpo enviado (`Content-Type: application/json`):
 
 ```json
 {
-  "id": 12,
-  "titulo": "Impressora de teste CRUD",
-  "solicitante": "Teste CRUD",
+  "titulo": "Chamado temporário para teste real do CRUD",
+  "solicitante": "Teste local",
   "setor": "Laboratório",
   "prioridade": "MEDIA",
   "status": "ABERTO"
 }
 ```
 
-Chamado temporário criado para verificar atualização e exclusão.
-
-## 3. PUT /chamados/12
-
-Requisição:
+Resposta: **HTTP 201**.
 
 ```json
 {
-  "method": "PUT",
-  "url": "http://localhost:18080/chamados/12",
-  "headers": {
-    "Content-Type": "application/json"
-  },
-  "body": {
-    "titulo": "Impressora reparada",
-    "solicitante": "Responsável atualizado",
-    "setor": "Tecnologia",
-    "prioridade": "BAIXA",
-    "status": "RESOLVIDO"
-  }
+  "id": 11,
+  "titulo": "Chamado temporário para teste real do CRUD",
+  "solicitante": "Teste local",
+  "setor": "Laboratório",
+  "prioridade": "MEDIA",
+  "status": "ABERTO"
 }
 ```
 
-Resposta HTTP 200:
+## 14. Atualizar todos os campos
+
+Data: `2026-12-05T11:17:24.399395-03:00`.
+
+Requisição: `PUT http://localhost:8080/chamados/11`.
+
+Corpo enviado (`Content-Type: application/json`):
 
 ```json
 {
-  "id": 12,
-  "titulo": "Impressora reparada",
-  "solicitante": "Responsável atualizado",
+  "titulo": "Chamado resolvido no teste real",
+  "solicitante": "Teste local atualizado",
   "setor": "Tecnologia",
   "prioridade": "BAIXA",
   "status": "RESOLVIDO"
 }
 ```
 
-Atualiza todos os campos e preserva o ID gerado no cadastro.
-
-## 4. GET /chamados/12
-
-Requisição:
+Resposta: **HTTP 200**.
 
 ```json
 {
-  "method": "GET",
-  "url": "http://localhost:18080/chamados/12"
-}
-```
-
-Resposta HTTP 200:
-
-```json
-{
-  "id": 12,
-  "titulo": "Impressora reparada",
-  "solicitante": "Responsável atualizado",
+  "id": 11,
+  "titulo": "Chamado resolvido no teste real",
+  "solicitante": "Teste local atualizado",
   "setor": "Tecnologia",
   "prioridade": "BAIXA",
   "status": "RESOLVIDO"
 }
 ```
 
-Consulta confirma os novos dados gravados no PostgreSQL.
+## 15. Consultar dados atualizados
 
-## 5. GET /chamados
+Data: `2026-12-05T11:17:24.403254-03:00`.
 
-Requisição:
+Requisição: `GET http://localhost:8080/chamados/11`.
 
-```json
-{
-  "method": "GET",
-  "url": "http://localhost:18080/chamados"
-}
-```
-
-Resposta HTTP 200:
-
-```json
-[
-  {
-    "id": 1,
-    "titulo": "Computador não liga",
-    "solicitante": "Ana Souza",
-    "setor": "Financeiro",
-    "prioridade": "ALTA",
-    "status": "ABERTO"
-  },
-  {
-    "id": 2,
-    "titulo": "Impressora sem conexão",
-    "solicitante": "Bruno Lima",
-    "setor": "Recursos Humanos",
-    "prioridade": "MEDIA",
-    "status": "EM_ANDAMENTO"
-  },
-  {
-    "id": 3,
-    "titulo": "Acesso ao sistema bloqueado",
-    "solicitante": "Carla Reis",
-    "setor": "Financeiro",
-    "prioridade": "ALTA",
-    "status": "EM_ANDAMENTO"
-  },
-  {
-    "id": 4,
-    "titulo": "Instalar editor de texto",
-    "solicitante": "Diego Alves",
-    "setor": "Marketing",
-    "prioridade": "BAIXA",
-    "status": "RESOLVIDO"
-  },
-  {
-    "id": 5,
-    "titulo": "Rede instável no escritório",
-    "solicitante": "Elisa Costa",
-    "setor": "Comercial",
-    "prioridade": "ALTA",
-    "status": "ABERTO"
-  },
-  {
-    "id": 6,
-    "titulo": "Configurar e-mail corporativo",
-    "solicitante": "Felipe Rocha",
-    "setor": "Operações",
-    "prioridade": "MEDIA",
-    "status": "RESOLVIDO"
-  },
-  {
-    "id": 7,
-    "titulo": "Teclado com teclas defeituosas",
-    "solicitante": "Giovana Melo",
-    "setor": "Marketing",
-    "prioridade": "BAIXA",
-    "status": "ABERTO"
-  },
-  {
-    "id": 8,
-    "titulo": "VPN não conecta",
-    "solicitante": "Heitor Nunes",
-    "setor": "Tecnologia",
-    "prioridade": "ALTA",
-    "status": "RESOLVIDO"
-  },
-  {
-    "id": 9,
-    "titulo": "Monitor piscando",
-    "solicitante": "Isabela Dias",
-    "setor": "Financeiro",
-    "prioridade": "MEDIA",
-    "status": "EM_ANDAMENTO"
-  },
-  {
-    "id": 10,
-    "titulo": "Solicitar acesso à pasta compartilhada",
-    "solicitante": "João Pedro",
-    "setor": "Recursos Humanos",
-    "prioridade": "BAIXA",
-    "status": "ABERTO"
-  },
-  {
-    "id": 11,
-    "titulo": "Verificação de persistência",
-    "solicitante": "Aluno",
-    "setor": "Laboratório",
-    "prioridade": "MEDIA",
-    "status": "ABERTO"
-  },
-  {
-    "id": 12,
-    "titulo": "Impressora reparada",
-    "solicitante": "Responsável atualizado",
-    "setor": "Tecnologia",
-    "prioridade": "BAIXA",
-    "status": "RESOLVIDO"
-  }
-]
-```
-
-O total aumentou apenas pelo POST; o PUT não gerou registro adicional.
-
-## 6. PUT /chamados/999999999
-
-Requisição:
+Resposta: **HTTP 200**.
 
 ```json
 {
-  "method": "PUT",
-  "url": "http://localhost:18080/chamados/999999999",
-  "headers": {
-    "Content-Type": "application/json"
-  },
-  "body": {
-    "titulo": "Impressora reparada",
-    "solicitante": "Responsável atualizado",
-    "setor": "Tecnologia",
-    "prioridade": "BAIXA",
-    "status": "RESOLVIDO"
-  }
+  "id": 11,
+  "titulo": "Chamado resolvido no teste real",
+  "solicitante": "Teste local atualizado",
+  "setor": "Tecnologia",
+  "prioridade": "BAIXA",
+  "status": "RESOLVIDO"
 }
 ```
 
-Resposta HTTP 404:
+## 16. PUT preserva a quantidade de registros
+
+Data: `2026-12-05T11:17:24.408560-03:00`.
+
+Requisição: `GET http://localhost:8080/chamados/resumo`.
+
+Resposta: **HTTP 200**.
+
+```json
+{
+  "abertos": 4,
+  "emAndamento": 3,
+  "resolvidos": 4,
+  "total": 11
+}
+```
+
+## 17. Atualizar ID inexistente
+
+Data: `2026-12-05T11:17:24.412652-03:00`.
+
+Requisição: `PUT http://localhost:8080/chamados/999999999`.
+
+Corpo enviado (`Content-Type: application/json`):
+
+```json
+{
+  "titulo": "Chamado resolvido no teste real",
+  "solicitante": "Teste local atualizado",
+  "setor": "Tecnologia",
+  "prioridade": "BAIXA",
+  "status": "RESOLVIDO"
+}
+```
+
+Resposta: **HTTP 404**.
 
 ```json
 {
@@ -353,37 +540,23 @@ Resposta HTTP 404:
 }
 ```
 
-Atualizar ID inexistente retorna 404, sem cadastrar outro chamado.
+## 18. Excluir chamado temporário
 
-## 7. DELETE /chamados/12
+Data: `2026-12-05T11:17:24.419790-03:00`.
 
-Requisição:
+Requisição: `DELETE http://localhost:8080/chamados/11`.
 
-```json
-{
-  "method": "DELETE",
-  "url": "http://localhost:18080/chamados/12"
-}
-```
-
-Resposta HTTP 204:
+Resposta: **HTTP 204**.
 
 Sem corpo.
 
-O chamado criado pelo teste foi removido; resposta 204 não tem corpo.
+## 19. Consultar chamado excluído
 
-## 8. GET /chamados/12
+Data: `2026-12-05T11:17:24.423512-03:00`.
 
-Requisição:
+Requisição: `GET http://localhost:8080/chamados/11`.
 
-```json
-{
-  "method": "GET",
-  "url": "http://localhost:18080/chamados/12"
-}
-```
-
-Resposta HTTP 404:
+Resposta: **HTTP 404**.
 
 ```json
 {
@@ -391,20 +564,13 @@ Resposta HTTP 404:
 }
 ```
 
-Consulta após exclusão confirma que o chamado não existe mais.
+## 20. Repetir exclusão
 
-## 9. DELETE /chamados/12
+Data: `2026-12-05T11:17:24.428727-03:00`.
 
-Requisição:
+Requisição: `DELETE http://localhost:8080/chamados/11`.
 
-```json
-{
-  "method": "DELETE",
-  "url": "http://localhost:18080/chamados/12"
-}
-```
-
-Resposta HTTP 404:
+Resposta: **HTTP 404**.
 
 ```json
 {
@@ -412,41 +578,61 @@ Resposta HTTP 404:
 }
 ```
 
-Repetir a exclusão retorna 404.
+## 21. Filtro de prioridade inválido
 
-## 10. DELETE /chamados/999999999
+Data: `2026-12-05T11:17:24.431259-03:00`.
 
-Requisição:
+Requisição: `GET http://localhost:8080/chamados/prioridade?nivel=urgente`.
 
-```json
-{
-  "method": "DELETE",
-  "url": "http://localhost:18080/chamados/999999999"
-}
-```
-
-Resposta HTTP 404:
+Resposta: **HTTP 400**.
 
 ```json
 {
-  "erro": "Chamado não encontrado"
+  "erro": "Prioridade deve ser BAIXA, MEDIA ou ALTA"
 }
 ```
 
-Excluir ID inexistente retorna 404.
+## 22. Parâmetro obrigatório ausente
 
-## 11. GET /chamados
+Data: `2026-12-05T11:17:24.453418-03:00`.
 
-Requisição:
+Requisição: `GET http://localhost:8080/chamados/setor`.
+
+Resposta: **HTTP 400**.
 
 ```json
 {
-  "method": "GET",
-  "url": "http://localhost:18080/chamados"
+  "timestamp": "2026-12-05T14:17:24.451Z",
+  "status": 400,
+  "error": "Bad Request",
+  "path": "/chamados/setor"
 }
 ```
 
-Resposta HTTP 200:
+## 23. ID não numérico
+
+Data: `2026-12-05T11:17:24.456624-03:00`.
+
+Requisição: `GET http://localhost:8080/chamados/abc`.
+
+Resposta: **HTTP 400**.
+
+```json
+{
+  "timestamp": "2026-12-05T14:17:24.456Z",
+  "status": 400,
+  "error": "Bad Request",
+  "path": "/chamados/abc"
+}
+```
+
+## 24. Listagem final: dez registros preservados
+
+Data: `2026-12-05T11:17:24.468939-03:00`.
+
+Requisição: `GET http://localhost:8080/chamados`.
+
+Resposta: **HTTP 200**.
 
 ```json
 [
@@ -529,60 +715,189 @@ Resposta HTTP 200:
     "setor": "Recursos Humanos",
     "prioridade": "BAIXA",
     "status": "ABERTO"
+  }
+]
+```
+
+## 25. Persistência: mesma listagem após encerrar e reiniciar a API
+
+Data: `2026-12-05T11:18:02.664141-03:00`.
+
+Requisição: `GET http://localhost:8080/chamados`.
+
+Resposta: **HTTP 200**.
+
+```json
+[
+  {
+    "id": 1,
+    "titulo": "Computador não liga",
+    "solicitante": "Ana Souza",
+    "setor": "Financeiro",
+    "prioridade": "ALTA",
+    "status": "ABERTO"
   },
   {
-    "id": 11,
-    "titulo": "Verificação de persistência",
-    "solicitante": "Aluno",
-    "setor": "Laboratório",
+    "id": 2,
+    "titulo": "Impressora sem conexão",
+    "solicitante": "Bruno Lima",
+    "setor": "Recursos Humanos",
     "prioridade": "MEDIA",
+    "status": "EM_ANDAMENTO"
+  },
+  {
+    "id": 3,
+    "titulo": "Acesso ao sistema bloqueado",
+    "solicitante": "Carla Reis",
+    "setor": "Financeiro",
+    "prioridade": "ALTA",
+    "status": "EM_ANDAMENTO"
+  },
+  {
+    "id": 4,
+    "titulo": "Instalar editor de texto",
+    "solicitante": "Diego Alves",
+    "setor": "Marketing",
+    "prioridade": "BAIXA",
+    "status": "RESOLVIDO"
+  },
+  {
+    "id": 5,
+    "titulo": "Rede instável no escritório",
+    "solicitante": "Elisa Costa",
+    "setor": "Comercial",
+    "prioridade": "ALTA",
+    "status": "ABERTO"
+  },
+  {
+    "id": 6,
+    "titulo": "Configurar e-mail corporativo",
+    "solicitante": "Felipe Rocha",
+    "setor": "Operações",
+    "prioridade": "MEDIA",
+    "status": "RESOLVIDO"
+  },
+  {
+    "id": 7,
+    "titulo": "Teclado com teclas defeituosas",
+    "solicitante": "Giovana Melo",
+    "setor": "Marketing",
+    "prioridade": "BAIXA",
+    "status": "ABERTO"
+  },
+  {
+    "id": 8,
+    "titulo": "VPN não conecta",
+    "solicitante": "Heitor Nunes",
+    "setor": "Tecnologia",
+    "prioridade": "ALTA",
+    "status": "RESOLVIDO"
+  },
+  {
+    "id": 9,
+    "titulo": "Monitor piscando",
+    "solicitante": "Isabela Dias",
+    "setor": "Financeiro",
+    "prioridade": "MEDIA",
+    "status": "EM_ANDAMENTO"
+  },
+  {
+    "id": 10,
+    "titulo": "Solicitar acesso à pasta compartilhada",
+    "solicitante": "João Pedro",
+    "setor": "Recursos Humanos",
+    "prioridade": "BAIXA",
     "status": "ABERTO"
   }
 ]
 ```
 
-Os registros anteriores ao teste continuam presentes e inalterados.
+## 26. POST com título em branco
 
-## Consultas complementares
+Data: `2026-12-05T11:40:11.792879-03:00`.
 
-Para repetir a demonstração, inicie a API conforme o README com um banco de teste vazio. O bloco abaixo cadastra pelo POST os primeiros dez chamados da listagem registrada acima. Execute uma vez, na raiz do repositório, antes do teste de persistência. O `jq` remove os IDs históricos para que o servidor gere os novos identificadores.
+Requisição: `POST http://localhost:8080/chamados`.
 
-```bash
-api=http://localhost:8080
+Corpo enviado (`Content-Type: application/json`):
 
-(
-  set -e -o pipefail
-  awk '/^Resposta HTTP 200:/{resposta=1} resposta && /^```json$/{json=1; next} json && /^```$/{exit} json' \
-    docs/evidencias-crud.md \
-    | jq -c '.[0:10][] | del(.id)' \
-    | while IFS= read -r chamado; do
-        curl --fail-with-body -sS -w '\nHTTP %{http_code}\n' \
-          -H 'Content-Type: application/json' --data "$chamado" "$api/chamados"
-      done
-)
+```json
+{
+  "titulo": "",
+  "solicitante": "Teste local",
+  "setor": "Laboratório",
+  "prioridade": "MEDIA",
+  "status": "ABERTO"
+}
 ```
 
-Confirme os dez retornos HTTP 201. Em seguida, execute as cinco consultas e registre o código HTTP e o JSON exibidos pelo `curl -i`.
+Resposta: **HTTP 400**.
 
-```bash
-api=http://localhost:8080
-
-curl -i "$api/chamados/setor?nome=fInAnCeIrO"
-curl -i "$api/chamados/prioridade?nivel=alta"
-curl -i "$api/chamados/busca?texto=IMPRESSORA"
-curl -i "$api/chamados/criticos"
-curl -i "$api/chamados/resumo"
+```json
+{
+  "erro": "titulo: não deve estar em branco"
+}
 ```
 
-| Requisição | HTTP esperado | Resultado esperado com os dez chamados |
-| --- | --- | --- |
-| `GET /chamados/setor?nome=fInAnCeIrO` | 200 | Financeiro retorna os chamados de Ana Souza, Carla Reis e Isabela Dias. |
-| `GET /chamados/prioridade?nivel=alta` | 200 | A lista contém Ana Souza, Carla Reis, Elisa Costa e Heitor Nunes, cujo chamado já está resolvido. |
-| `GET /chamados/busca?texto=IMPRESSORA` | 200 | A lista contém o chamado “Impressora sem conexão”, de Bruno Lima. |
-| `GET /chamados/criticos` | 200 | A lista contém Ana Souza, Carla Reis e Elisa Costa. O chamado resolvido de Heitor Nunes fica fora. |
-| `GET /chamados/resumo` | 200 | `{"abertos":4,"emAndamento":3,"resolvidos":3,"total":10}` |
+## 27. PUT com setor em branco
 
-## Persistência após reiniciar a API
+Data: `2026-12-05T11:40:11.795803-03:00`.
+
+Requisição: `PUT http://localhost:8080/chamados/1`.
+
+Corpo enviado (`Content-Type: application/json`):
+
+```json
+{
+  "titulo": "Teste de validação",
+  "solicitante": "Teste local",
+  "setor": "",
+  "prioridade": "MEDIA",
+  "status": "ABERTO"
+}
+```
+
+Resposta: **HTTP 400**.
+
+```json
+{
+  "erro": "setor: não deve estar em branco"
+}
+```
+
+## 28. Prioridade desconhecida no JSON
+
+Data: `2026-12-05T11:40:11.806699-03:00`.
+
+Requisição: `POST http://localhost:8080/chamados`.
+
+Corpo enviado (`Content-Type: application/json`):
+
+```json
+{
+  "titulo": "Teste de validação",
+  "solicitante": "Teste local",
+  "setor": "Laboratório",
+  "prioridade": "URGENTE",
+  "status": "ABERTO"
+}
+```
+
+Resposta: **HTTP 400**.
+
+```json
+{
+  "timestamp": "2026-12-05T14:40:11.804Z",
+  "status": 400,
+  "error": "Bad Request",
+  "path": "/chamados"
+}
+```
+
+Título, solicitante e setor não podem ficar em branco e têm limites de 200, 120 e 100 caracteres, respectivamente. Prioridade e status são obrigatórios. As falhas de validação do DTO retornam o campo `erro`; uma prioridade desconhecida no JSON é rejeitada pelo Spring durante a conversão do corpo, antes da validação do DTO.
+
+Os testes acima não alteraram os chamados cadastrados.
+
+## Gravação da demonstração e roteiro de persistência
 
 Na [gravação da demonstração](videos/persistencia-postgresql.mov), o `POST /chamados` recebe HTTP 201 por volta de 00:24. A aplicação é encerrada por volta de 00:49 e iniciada novamente. Aos 01:24, o `GET /chamados/15` retorna HTTP 200 com o mesmo JSON recebido no cadastro.
 
